@@ -1,0 +1,94 @@
+name: payments-platform
+
+services:
+  payment-gateway-proxy:
+    build:
+      context: ./payment-gateway-proxy
+    container_name: payment_gateway_proxy
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"process.exit(0)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  fraud-scoring:
+    build:
+      context: ./fraud-scoring
+    container_name: fraud_scoring
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import sys; sys.exit(0)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  transaction-ledger:
+    build:
+      context: ./transaction-ledger
+    container_name: transaction_ledger
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "java -version > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: payments_postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payments_app -d payments"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: payments_redis
+    command: ["redis-server", "--appendonly", "no"]
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+
+networks:
+  internal_net:
+    driver: bridge
+
+
+volumes:
+  postgres_data:
+
