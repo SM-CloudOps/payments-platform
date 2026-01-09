@@ -2,5 +2,9 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Placeholder – real code will come later
-CMD ["python", "-c", "print('fraud-scoring container running')"]
+# Copy application code
+COPY server.py /app/server.py
+
+CMD ["python", "server.py"]
+
+

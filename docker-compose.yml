@@ -5,6 +5,14 @@ services:
     build:
       context: ./payment-gateway-proxy
     container_name: payment_gateway_proxy
+    expose:
+      - "3000"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
     depends_on:
       postgres:
         condition: service_healthy
@@ -13,15 +21,25 @@ services:
     networks:
       - internal_net
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"process.exit(0)\""]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health > /dev/null 2>&1 || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
+
 
   fraud-scoring:
     build:
       context: ./fraud-scoring
     container_name: fraud_scoring
+    expose:
+      - "8000"
+
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
     depends_on:
       postgres:
         condition: service_healthy
@@ -30,15 +48,25 @@ services:
     networks:
       - internal_net
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import sys; sys.exit(0)\""]
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()\""]
       interval: 10s
       timeout: 5s
       retries: 3
+
 
   transaction-ledger:
     build:
       context: ./transaction-ledger
     container_name: transaction_ledger
+    expose:
+      - "8080"
+
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
     depends_on:
       postgres:
         condition: service_healthy
@@ -47,14 +75,19 @@ services:
     networks:
       - internal_net
     healthcheck:
-      test: ["CMD-SHELL", "java -version > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health >/dev/null"]
       interval: 10s
       timeout: 5s
       retries: 3
 
+
+
+
   postgres:
     image: postgres:16-alpine
     container_name: payments_postgres
+    restart: unless-stopped
+
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -73,6 +106,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: payments_redis
+    restart: unless-stopped
+
     command: ["redis-server", "--appendonly", "no"]
     networks:
       - internal_net
