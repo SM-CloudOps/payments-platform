@@ -10,6 +10,32 @@
   - PostgreSQL (postgres:16-alpine)
   - Redis (redis:7-alpine)
   ## Architecture (current - local)
+  📐 Detailed architecture: [`docs/architecture.md`](docs/architecture.md)
+
+  ## Service health endpoints (local)
+
+These are internal to the Docker network (`internal_net`).
+
+- payment-gateway-proxy
+  - Port: 3000
+  - Health: `http://payment-gateway-proxy:3000/health`
+
+- fraud-scoring
+  - Port: 8000
+  - Health: `http://fraud-scoring:8000/health`
+
+- transaction-ledger
+  - Port: 8080
+  - Health: `http://transaction-ledger:8080/health`
+
+- postgres
+  - Hostname: `postgres`
+  - Port: 5432
+
+- redis
+  - Hostname: `redis`
+  - Port: 6379
+
 
 All containers run on a private Docker network: `internal_net`.
 
